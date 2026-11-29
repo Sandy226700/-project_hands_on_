@@ -114,7 +114,7 @@ python src\ingest_daily.py data\daily\transactions_2026-12-03.csv
 
 Expected: every ingest prints `SUCCESS` (1000 rows each, 20 rows for the PDF); `reconcile.py` passes 11 of 11 checks; `dq_check.py` reports 0 failed error rules and 1 warning; `generate_alerts.py` creates 40 alerts; the history ends with 1125 rows. The sample data is created with fixed random seeds, so these numbers come from Python 3.14.7; another Python version may produce slightly different data.
 
-The five ingest scripts, `src/ingest_daily.py`, `src/init_history.py`, `src/dq_check.py` and `src/generate_alerts.py` write to the selected database, so check which environment is selected before running them. `src/db.py`, `src/reconcile.py` and `src/branch_summary.py` only read from it, and the `generate_*` scripts only create files.
+These scripts write to the selected database, so check which environment is selected before running them: the loaders `src/ingest_csv.py`, `src/ingest_txt.py`, `src/ingest_json.py`, `src/ingest_xlsx.py`, `src/ingest_pdf.py` and `src/ingest_daily.py`, plus `src/init_history.py`, `src/dq_check.py` and `src/generate_alerts.py`. `src/db.py`, `src/reconcile.py` and `src/branch_summary.py` only read from the database, and `src/generate_files.py`, `src/generate_xlsx.py`, `src/generate_pdf.py` and `src/generate_daily_files.py` only create files.
 
 ## Environments
 
