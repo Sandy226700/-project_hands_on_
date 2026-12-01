@@ -43,14 +43,16 @@ Tables: `stg_csv`, `stg_txt`, `stg_json`, `stg_xlsx`, `stg_pdf` (staging), `inge
 | `src/init_history.py` | One-time seed of `transactions_hist` from `stg_csv` |
 | `src/generate_daily_files.py` | Three deterministic daily files with new rows, late arrivals, identical resends and corrections |
 | `src/ingest_daily.py` | Incremental load of one daily file into `transactions_hist` |
+| `src/run_daily.py` | Scheduler runner (sched environment only): works out the due daily file, waits for it with retries, loads it with `ingest_daily.py`, verifies the audit row, and logs every step to `logs/` and to the `job_runs` table |
 
 ## Repository layout
 
 ```
 src/            Python scripts
-docs/           environments.md (promotion routine), compare_environments.sql
+docs/           environments.md (promotion routine), scheduling.md (scheduling sandbox), compare_environments.sql
 data/           generated sample files (not committed)
 reports/        generated reports (not committed)
+logs/           scheduler run logs (not committed)
 .env.example    template for the settings files (placeholders only)
 requirements.txt
 ```
@@ -114,7 +116,7 @@ python src\ingest_daily.py data\daily\transactions_2026-12-03.csv
 
 Expected: every ingest prints `SUCCESS` (1000 rows each, 20 rows for the PDF); `reconcile.py` passes 11 of 11 checks; `dq_check.py` reports 0 failed error rules and 1 warning; `generate_alerts.py` creates 40 alerts; the history ends with 1125 rows. The sample data is created with fixed random seeds, so these numbers come from Python 3.14.7; another Python version may produce slightly different data.
 
-These scripts write to the selected database, so check which environment is selected before running them: the loaders `src/ingest_csv.py`, `src/ingest_txt.py`, `src/ingest_json.py`, `src/ingest_xlsx.py`, `src/ingest_pdf.py` and `src/ingest_daily.py`, plus `src/init_history.py`, `src/dq_check.py` and `src/generate_alerts.py`. `src/db.py`, `src/reconcile.py` and `src/branch_summary.py` only read from the database, and `src/generate_files.py`, `src/generate_xlsx.py`, `src/generate_pdf.py` and `src/generate_daily_files.py` only create files.
+These scripts write to the selected database, so check which environment is selected before running them: the loaders `src/ingest_csv.py`, `src/ingest_txt.py`, `src/ingest_json.py`, `src/ingest_xlsx.py`, `src/ingest_pdf.py` and `src/ingest_daily.py`, plus `src/init_history.py`, `src/dq_check.py`, `src/generate_alerts.py` and `src/run_daily.py` (the scheduler runner, which always works in the sched environment). `src/db.py`, `src/reconcile.py` and `src/branch_summary.py` only read from the database, and `src/generate_files.py`, `src/generate_xlsx.py`, `src/generate_pdf.py` and `src/generate_daily_files.py` only create files.
 
 ## Environments
 
@@ -123,8 +125,9 @@ These scripts write to the selected database, so check which environment is sele
 | Dev | `bank_dev` (local MySQL) | default (no `APP_ENV`) |
 | Test | `bank_test` (cloud MySQL) | `APP_ENV=test` |
 | Prod | `bank_prod` (cloud MySQL) | `APP_ENV=prod` |
+| Sched | `bank_sched` (local MySQL, sandbox for the scheduler) | `APP_ENV=sched`, forced by `src/run_daily.py` |
 
-Each environment has its own git-ignored settings file (`.env.dev`, `.env.test`, `.env.prod`). Cloud databases usually need an encrypted connection, set with the optional `DB_SSL_CA` setting (the path to the CA certificate, kept outside the repository).
+Each environment has its own git-ignored settings file (`.env.dev`, `.env.test`, `.env.prod`, `.env.sched`). Cloud databases usually need an encrypted connection, set with the optional `DB_SSL_CA` setting (the path to the CA certificate, kept outside the repository).
 
 To run a script against Test:
 
@@ -153,11 +156,12 @@ Every piece of work followed the same routine:
 - Dev, Test and Prod hold identical data, proven with fingerprints (an MD5 over every row) and not only with row counts
 - The reconciliation passes 11 of 11 checks in all three environments
 - Failure tests found real gaps that were then fixed: a failed report run left a stale file behind, and an empty table passed as a clean day in the data quality check
+- The scheduling sandbox: a Windows Task Scheduler task fired by itself three times, loaded two days unattended, failed on a missing file with its own status (NO_DATA, exit code 2). The recovery was tested by hand after the task had ended: when the missing file arrived, the next run loaded it and the run after that asked for the following day, so no day was skipped
 
 ## Limitations and open items
 
 - All data is generated sample data; none of it is real
-- Nothing is scheduled: every run is manual. A scheduler such as Oozie or Airflow was not built
+- No schedule is active, and this is not a production scheduler. A sandbox was built and tested (`src/run_daily.py` with Windows Task Scheduler, against a separate sample database; see `docs/scheduling.md`), but the test task was removed afterwards, and there is no cluster, no job dependencies and no alerting. Oozie, Airflow and Control-M were not used
 - Test and Prod are two databases on one cloud server, not separate servers or accounts
 - The thresholds in the data quality rules and the alert rules are assumptions that a business owner would have to confirm
 - Open issue #35: what should happen to an alert when its source transaction is corrected (decision pending)
