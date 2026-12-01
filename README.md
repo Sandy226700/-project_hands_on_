@@ -4,7 +4,7 @@ A practice project that follows the working routine of a banking data team: file
 
 **What this is:** a learning project built on generated sample data (1000 sample transactions and one sample account statement).
 
-**What it is not:** real bank data, a production system or a scheduler. See "Limitations and open items" at the end.
+**What it is not:** real bank data, a production system or a production scheduler. See "Limitations and open items" at the end.
 
 ## Architecture
 
