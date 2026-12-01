@@ -20,6 +20,7 @@ flowchart LR
     D --> I["init_history.py"]
     J["generate_daily_files.py"] --> K["data/daily/"]
     K --> L["ingest_daily.py"]
+    N["run_daily.py (sandbox scheduler, sched environment only)"] --> L
     I --> M[("transactions_hist")]
     L --> M
 ```
@@ -49,7 +50,8 @@ Tables: `stg_csv`, `stg_txt`, `stg_json`, `stg_xlsx`, `stg_pdf` (staging), `inge
 
 ```
 src/            Python scripts
-docs/           environments.md (promotion routine), scheduling.md (scheduling sandbox), compare_environments.sql
+docs/           environments.md (promotion routine), scheduling.md (scheduling sandbox),
+                compare_environments.sql
 data/           generated sample files (not committed)
 reports/        generated reports (not committed)
 logs/           scheduler run logs (not committed)
