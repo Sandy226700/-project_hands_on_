@@ -4,7 +4,7 @@ from pathlib import Path
 import pymysql
 from dotenv import dotenv_values
 
-ENVIRONMENTS = ["dev", "test", "prod"]
+ENVIRONMENTS = ["dev", "test", "prod", "sched"]
 REQUIRED = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"]
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
